@@ -1,0 +1,63 @@
+name: iso2god (Windows XP)
+
+on:
+  push:
+    paths-ignore: ['**.md']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  RUST_VERSION: "1.97.1"
+  TARGET: i686-win7-windows-gnu
+
+jobs:
+  build:
+    name: Compilar
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Instalar mingw-w64 (32 bits) e Rust
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends gcc-mingw-w64-i686-win32
+          rustup toolchain install "$RUST_VERSION" --profile minimal --component rust-src
+
+      - name: Compilar
+        env:
+          # permite usar -Z build-std com o compilador estável
+          RUSTC_BOOTSTRAP: "1"
+        run: >
+          cargo +"$RUST_VERSION" build --release --locked --bin iso2god
+          --target "$TARGET"
+          -Z build-std=std,panic_abort
+          -Z build-std-features=
+
+      - name: Verificar compatibilidade com o XP
+        run: |
+          sh xp/check-imports.sh "target/$TARGET/release/iso2god.exe"
+          mkdir dist
+          cp "target/$TARGET/release/iso2god.exe" LICENSE dist/
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: iso2god-winxp
+          path: dist
+          if-no-files-found: error
+
+  test:
+    name: Testar em Windows
+    needs: build
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/download-artifact@v8
+        with:
+          name: iso2god-winxp
+          path: dist
+
+      - name: Comparar a saída com a do original
+        run: python xp/smoke.py dist/iso2god.exe

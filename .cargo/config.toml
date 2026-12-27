@@ -1,0 +1,8 @@
+# Só se aplica ao alvo do Windows XP; as compilações normais não são afectadas.
+[target.i686-win7-windows-gnu]
+linker = "i686-w64-mingw32-gcc"
+rustflags = [
+  "-C", "target-cpu=prescott",
+  "-C", "link-arg=-Wl,--major-os-version=5,--minor-os-version=1",
+  "-C", "link-arg=-Wl,--major-subsystem-version=5,--minor-subsystem-version=1",
+]
